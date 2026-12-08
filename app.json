@@ -13,7 +13,9 @@
       "infoPlist": {
         "CFBundleDisplayName": "SYSTEM ARISE",
         "UIBackgroundModes": ["audio"],
-        "NSCameraUsageDescription": "Chụp ảnh xác nhận hoàn thành nhiệm vụ."
+        "NSCameraUsageDescription": "Chụp ảnh xác nhận hoàn thành nhiệm vụ.",
+        "NSPhotoLibraryAddUsageDescription": "Lưu ảnh xác nhận nhiệm vụ vào Thư viện Ảnh iPhone.",
+        "NSPhotoLibraryUsageDescription": "Xem lại ảnh xác nhận nhiệm vụ đã chụp."
       }
     },
     "android": {

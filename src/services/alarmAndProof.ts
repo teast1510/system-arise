@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
+import * as MediaLibrary from 'expo-media-library';
 import * as Notifications from 'expo-notifications';
 import type { AlarmSettings } from '../state/hunterLogic.ts';
 
@@ -189,6 +190,32 @@ export async function captureProofPhoto(
   }
 
   const asset = res.assets[0];
+  let savedUri = asset.uri;
+
+  // Persist permanently in app documents so iOS Caches cleanup never deletes it
+  if (FileSystem.documentDirectory) {
+    try {
+      const proofDir = `${FileSystem.documentDirectory}quest_proofs/`;
+      await FileSystem.makeDirectoryAsync(proofDir, { intermediates: true });
+      const safeTrack = track.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const dest = `${proofDir}${Date.now()}_${safeTrack}.jpg`;
+      await FileSystem.copyAsync({ from: asset.uri, to: dest });
+      savedUri = dest;
+    } catch {
+      savedUri = asset.uri;
+    }
+  }
+
+  // Also save a copy to iPhone Photos app (Thư viện Ảnh) if granted
+  try {
+    const mediaPerm = await MediaLibrary.requestPermissionsAsync(true);
+    if (mediaPerm.granted) {
+      await MediaLibrary.saveToLibraryAsync(savedUri);
+    }
+  } catch {
+    // App-local copy is still preserved in savedUri
+  }
+
   let uploadedToPc = false;
 
   if (asset.base64 && pcServerUrl.trim()) {
@@ -213,5 +240,5 @@ export async function captureProofPhoto(
     }
   }
 
-  return { uri: asset.uri, uploadedToPc };
+  return { uri: savedUri, uploadedToPc };
 }

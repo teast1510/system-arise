@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { HunterState, LogEntry } from '../state/hunterLogic.ts';
 import { COLORS, MONO_FONT } from '../theme/systemTheme.ts';
 import { SystemBackdrop } from '../components/SystemBackdrop.tsx';
@@ -29,6 +31,7 @@ function colorForKind(kind: LogEntry['kind']): string {
 
 export function LogScreen({ state, onSetPcServerUrl, onResetToday, onResetAll }: LogScreenProps) {
   const [urlInput, setUrlInput] = useState(state.pcServerUrl);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
 
   const confirmResetAll = () => {
     Alert.alert('Reset về Level 1?', 'Toàn bộ tiến độ và nhật ký sẽ bị xóa.', [
@@ -84,12 +87,25 @@ export function LogScreen({ state, onSetPcServerUrl, onResetToday, onResetAll }:
                 <Text style={[styles.logMsg, { color: colorForKind(entry.kind) }]}>{entry.message}</Text>
               </View>
               {entry.photoUri && (
-                <Image source={{ uri: entry.photoUri }} style={styles.thumb} />
+                <Pressable onPress={() => setPreviewUri(entry.photoUri!)}>
+                  <Image source={{ uri: entry.photoUri }} style={styles.thumb} />
+                </Pressable>
               )}
             </View>
           ))}
         </View>
       </ScrollView>
+
+      <Modal visible={previewUri !== null} transparent animationType="fade" onRequestClose={() => setPreviewUri(null)}>
+        <View style={styles.previewBackdrop}>
+          <Pressable onPress={() => setPreviewUri(null)} style={styles.previewClose} hitSlop={12}>
+            <Ionicons name="close" size={26} color={COLORS.text} />
+          </Pressable>
+          {previewUri && (
+            <Image source={{ uri: previewUri }} style={styles.previewImg} resizeMode="contain" />
+          )}
+        </View>
+      </Modal>
     </SystemBackdrop>
   );
 }
@@ -188,10 +204,33 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   thumb: {
-    width: 48,
-    height: 48,
+    width: 52,
+    height: 52,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
+  },
+  previewBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(2, 5, 14, 0.95)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  previewClose: {
+    position: 'absolute',
+    top: 56,
+    right: 20,
+    zIndex: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewImg: {
+    width: '100%',
+    height: '80%',
   },
 });
