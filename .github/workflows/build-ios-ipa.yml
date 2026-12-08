@@ -7,12 +7,19 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Selecting $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          xcodebuild -version
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -27,9 +34,10 @@ jobs:
       - name: Generate native iOS project (expo prebuild)
         run: npx expo prebuild --platform ios --non-interactive
 
-      - name: Install CocoaPods
+      - name: Disable code signing in Podfile & install CocoaPods
         working-directory: ios
-        run: pod install --repo-update
+        run: |
+          pod install --repo-update
 
       - name: Build unsigned Release .app with xcodebuild
         working-directory: ios
@@ -48,7 +56,16 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
-            build
+            EXPANDED_CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee ../xcodebuild.log
+
+      - name: Show xcodebuild errors on failure
+        if: failure()
+        run: |
+          echo "### xcodebuild tail" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "(error:|fatal error:|FAILED)" xcodebuild.log | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || tail -n 60 xcodebuild.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Package Payload into SYSTEM-ARISE.ipa
         working-directory: ios
