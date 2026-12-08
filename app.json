@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "SYSTEM // ARISE",
+    "name": "SystemArise",
     "slug": "solo-leveling-app",
     "scheme": "systemarise",
     "version": "1.0.0",
@@ -11,6 +11,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.systemarise.app",
       "infoPlist": {
+        "CFBundleDisplayName": "SYSTEM ARISE",
         "UIBackgroundModes": ["audio"],
         "NSCameraUsageDescription": "Chụp ảnh xác nhận hoàn thành nhiệm vụ."
       }
