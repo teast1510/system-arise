@@ -22,11 +22,11 @@ interface LogScreenProps {
   onResetAll: () => void;
 }
 
-function colorForKind(kind: LogEntry['kind']): string {
-  if (kind === 'levelup') return COLORS.cyan;
-  if (kind === 'boss') return '#FCA5A5';
+function accentForKind(kind: LogEntry['kind']): string {
+  if (kind === 'levelup') return COLORS.blue;
+  if (kind === 'boss') return COLORS.crimson;
   if (kind === 'quest') return COLORS.emerald;
-  return COLORS.blue;
+  return COLORS.textSecondary;
 }
 
 export function LogScreen({ state, onSetPcServerUrl, onResetToday, onResetAll }: LogScreenProps) {
@@ -43,10 +43,11 @@ export function LogScreen({ state, onSetPcServerUrl, onResetToday, onResetAll }:
   return (
     <SystemBackdrop>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Nhật ký & Server ảnh</Text>
+        <Text style={styles.caption}>Ảnh xác nhận & cấu hình</Text>
+        <Text style={styles.screenTitle}>Nhật ký</Text>
 
         <View style={styles.card}>
-          <Text style={styles.label}>Server lưu ảnh trên PC (tự fallback lưu máy)</Text>
+          <Text style={styles.label}>Server gửi ảnh về PC (tùy chọn)</Text>
           <View style={styles.inputRow}>
             <TextInput
               value={urlInput}
@@ -62,7 +63,7 @@ export function LogScreen({ state, onSetPcServerUrl, onResetToday, onResetAll }:
                 onSetPcServerUrl(urlInput);
                 Alert.alert('Đã lưu', 'Địa chỉ server ảnh PC đã được cập nhật.');
               }}
-              style={styles.saveBtn}
+              style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }]}
             >
               <Text style={styles.saveBtnText}>Lưu</Text>
             </Pressable>
@@ -73,18 +74,19 @@ export function LogScreen({ state, onSetPcServerUrl, onResetToday, onResetAll }:
               <Text style={styles.actionText}>Reset hôm nay</Text>
             </Pressable>
             <Pressable onPress={confirmResetAll} style={[styles.actionBtn, styles.dangerBtn]}>
-              <Text style={[styles.actionText, { color: '#FCA5A5' }]}>Reset Lv.1</Text>
+              <Text style={[styles.actionText, { color: COLORS.crimson }]}>Reset Lv.1</Text>
             </Pressable>
           </View>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.label}>Lịch sử gần đây</Text>
-          {state.logs.map((entry) => (
-            <View key={entry.id} style={styles.logRow}>
+        <Text style={styles.sectionTitle}>Hoạt động gần đây</Text>
+        <View style={styles.groupCard}>
+          {state.logs.map((entry, idx) => (
+            <View key={entry.id} style={[styles.logRow, idx > 0 && styles.rowBorder]}>
+              <View style={[styles.dot, { backgroundColor: accentForKind(entry.kind) }]} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.logDate}>{entry.timestamp}</Text>
-                <Text style={[styles.logMsg, { color: colorForKind(entry.kind) }]}>{entry.message}</Text>
+                <Text style={styles.logMsg}>{entry.message}</Text>
               </View>
               {entry.photoUri && (
                 <Pressable onPress={() => setPreviewUri(entry.photoUri!)}>
@@ -111,25 +113,30 @@ export function LogScreen({ state, onSetPcServerUrl, onResetToday, onResetAll }:
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 36 },
-  title: {
-    color: COLORS.text,
-    fontSize: 22,
-    fontWeight: '800',
-    marginBottom: 14,
-  },
-  card: {
-    backgroundColor: 'rgba(11, 19, 37, 0.85)',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.22)',
-    padding: 16,
-    marginBottom: 14,
-  },
-  label: {
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 36 },
+  caption: {
     color: COLORS.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    marginBottom: 2,
+  },
+  screenTitle: {
+    color: COLORS.text,
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    marginBottom: 16,
+  },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    padding: 16,
+  },
+  label: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
     marginBottom: 10,
   },
   inputRow: {
@@ -140,26 +147,26 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: 'rgba(4, 7, 18, 0.7)',
+    borderColor: COLORS.hairlineStrong,
+    backgroundColor: COLORS.bg,
     paddingHorizontal: 12,
     color: COLORS.text,
     fontFamily: MONO_FONT,
     fontSize: 12,
   },
   saveBtn: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     height: 44,
-    borderRadius: 10,
-    backgroundColor: COLORS.cyan,
+    borderRadius: 12,
+    backgroundColor: COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveBtnText: {
-    color: '#04101C',
-    fontWeight: '800',
+    color: '#FFFFFF',
+    fontWeight: '700',
     fontSize: 13,
   },
   btnRow: {
@@ -169,29 +176,49 @@ const styles = StyleSheet.create({
   actionBtn: {
     flex: 1,
     height: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: 'rgba(16, 27, 51, 0.8)',
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dangerBtn: {
-    borderColor: COLORS.crimsonBorder,
     backgroundColor: COLORS.crimsonSoft,
   },
   actionText: {
     color: COLORS.text,
     fontSize: 13,
+    fontWeight: '600',
+  },
+  sectionTitle: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
     fontWeight: '700',
+    marginTop: 22,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
+  groupCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    overflow: 'hidden',
   },
   logRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+  },
+  rowBorder: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(56, 189, 248, 0.12)',
+    borderTopColor: COLORS.hairline,
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
   logDate: {
     color: COLORS.textDim,
@@ -200,19 +227,20 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   logMsg: {
+    color: COLORS.text,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
   },
   thumb: {
-    width: 52,
-    height: 52,
-    borderRadius: 8,
+    width: 50,
+    height: 50,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.hairlineStrong,
   },
   previewBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(2, 5, 14, 0.95)',
+    backgroundColor: 'rgba(4, 5, 10, 0.96)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,

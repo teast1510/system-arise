@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  TIER_LABELS,
   TRACK_META,
   TRACK_ORDER,
+  calculateTierXp,
   getRoadmapByTrack,
   getTierForLevel,
   type TrackId,
@@ -25,7 +27,8 @@ export function RoadmapScreen({ state }: RoadmapScreenProps) {
   return (
     <SystemBackdrop>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Lộ trình Lv. 1 → 100</Text>
+        <Text style={styles.caption}>Tự động mở khóa theo cấp độ</Text>
+        <Text style={styles.screenTitle}>Lộ trình Lv. 1–100</Text>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
           {TRACK_ORDER.map((track) => {
@@ -35,58 +38,67 @@ export function RoadmapScreen({ state }: RoadmapScreenProps) {
               <Pressable
                 key={track}
                 onPress={() => setSelectedTrack(track)}
-                style={[
-                  styles.pill,
-                  active && { borderColor: item.accent, backgroundColor: `${item.accent}22` },
-                ]}
+                style={[styles.pill, active && styles.pillActive]}
               >
-                <Ionicons name={item.icon} size={14} color={active ? item.accent : COLORS.textMuted} />
-                <Text style={[styles.pillText, active && { color: item.accent }]}>{item.shortName}</Text>
+                <Ionicons
+                  name={item.icon}
+                  size={15}
+                  color={active ? '#FFFFFF' : COLORS.textMuted}
+                />
+                <Text style={[styles.pillText, active && styles.pillTextActive]}>{item.shortName}</Text>
               </Pressable>
             );
           })}
         </ScrollView>
 
-        {milestones.map((m) => {
-          const isCurrent = m.tier === currentTier;
-          const isPast = m.tier < currentTier;
-          return (
-            <View
-              key={m.tier}
-              style={[
-                styles.tierCard,
-                isCurrent && { borderColor: meta.accent, backgroundColor: 'rgba(16, 27, 51, 0.92)' },
-                isPast && styles.pastCard,
-              ]}
-            >
-              <View style={styles.tierTop}>
-                <Text style={[styles.levelRange, { color: isCurrent ? meta.accent : COLORS.textMuted }]}>
-                  {m.levelRange}
-                </Text>
-                {isCurrent && (
-                  <Text style={[styles.currentBadge, { color: meta.accent, borderColor: meta.accent }]}>
-                    HIỆN TẠI
-                  </Text>
-                )}
-                {isPast && <Ionicons name="checkmark-circle" size={16} color={COLORS.emerald} />}
+        <View style={styles.groupCard}>
+          {milestones.map((m, idx) => {
+            const isCurrent = m.tier === currentTier;
+            const isPast = m.tier < currentTier;
+            const tierXp = calculateTierXp(meta.baseXp, m.tier);
+            return (
+              <View
+                key={m.tier}
+                style={[
+                  styles.tierRow,
+                  idx > 0 && styles.rowBorder,
+                  isCurrent && styles.currentRow,
+                ]}
+              >
+                <View style={styles.tierTop}>
+                  <View style={styles.tierLeft}>
+                    <Text style={[styles.levelRange, isCurrent && { color: COLORS.blue }]}>
+                      {m.levelRange} • {TIER_LABELS[m.tier].split('• ')[1]}
+                    </Text>
+                    {isCurrent && <Text style={styles.nowPill}>Hiện tại</Text>}
+                    {isPast && <Ionicons name="checkmark-circle" size={14} color={COLORS.emerald} />}
+                  </View>
+                  <Text style={styles.tierXp}>+{tierXp} XP</Text>
+                </View>
+                <Text style={[styles.tierTitle, isPast && { color: COLORS.textMuted }]}>{m.title}</Text>
+                <Text style={styles.tierTarget}>{m.target}</Text>
               </View>
-              <Text style={styles.tierTitle}>{m.title}</Text>
-              <Text style={styles.tierTarget}>{m.target}</Text>
-            </View>
-          );
-        })}
+            );
+          })}
+        </View>
       </ScrollView>
     </SystemBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 36 },
-  title: {
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 36 },
+  caption: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    marginBottom: 2,
+  },
+  screenTitle: {
     color: COLORS.text,
-    fontSize: 22,
+    fontSize: 28,
     fontWeight: '800',
-    marginBottom: 14,
+    letterSpacing: -0.5,
+    marginBottom: 16,
   },
   pillsRow: {
     gap: 8,
@@ -99,46 +111,72 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 99,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: 'rgba(11, 19, 37, 0.8)',
+    borderColor: COLORS.hairline,
+  },
+  pillActive: {
+    backgroundColor: COLORS.accent,
+    borderColor: COLORS.accent,
   },
   pillText: {
     color: COLORS.textMuted,
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  pillTextActive: {
+    color: '#FFFFFF',
     fontWeight: '700',
   },
-  tierCard: {
-    backgroundColor: 'rgba(11, 19, 37, 0.8)',
-    borderRadius: 14,
+  groupCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.18)',
-    padding: 14,
-    marginBottom: 10,
+    borderColor: COLORS.hairline,
+    overflow: 'hidden',
   },
-  pastCard: {
-    borderColor: 'rgba(52, 211, 153, 0.35)',
-    opacity: 0.78,
+  tierRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+  },
+  rowBorder: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.hairline,
+  },
+  currentRow: {
+    backgroundColor: 'rgba(79, 140, 255, 0.08)',
   },
   tierTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
+  },
+  tierLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   levelRange: {
+    color: COLORS.textMuted,
     fontFamily: MONO_FONT,
     fontSize: 11,
     fontWeight: '700',
   },
-  currentBadge: {
-    fontFamily: MONO_FONT,
+  nowPill: {
+    color: COLORS.blue,
     fontSize: 10,
-    fontWeight: '800',
-    paddingHorizontal: 8,
+    fontWeight: '700',
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
+    borderRadius: 99,
+    backgroundColor: COLORS.accentSoft,
+  },
+  tierXp: {
+    color: COLORS.textSecondary,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
   },
   tierTitle: {
     color: COLORS.text,
@@ -148,7 +186,7 @@ const styles = StyleSheet.create({
   tierTarget: {
     color: COLORS.textMuted,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
     marginTop: 3,
   },
 });

@@ -64,25 +64,42 @@ export function QuestsScreen({
   const selectedQuest = dailyQuests.find((q) => q.track === selectedTrack) ?? null;
   const doneCount = dailyQuests.filter((q) => state.dailyDone[q.track]).length;
   const bossDoneCount = state.bossStagesDone.filter(Boolean).length;
+  const dailyPct = Math.min(100, Math.round((doneCount / DAILY_CLEAR_TARGET) * 100));
 
   return (
     <SystemBackdrop>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Clean iOS Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>Nhiệm vụ hôm nay</Text>
-            <Text style={styles.subtitle}>
-              Chọn bất kỳ nút nào để xem chi tiết & bấm giờ ({doneCount}/{DAILY_CLEAR_TARGET}+)
+            <Text style={styles.dateCaption}>
+              {doneCount >= DAILY_CLEAR_TARGET
+                ? 'Đã hoàn thành mục tiêu ngày ✓'
+                : `Hoàn thành ${doneCount}/${DAILY_CLEAR_TARGET} để nhận +35 XP`}
             </Text>
+            <Text style={styles.screenTitle}>Nhiệm vụ</Text>
           </View>
           <View style={styles.lvPill}>
             <Text style={styles.lvText}>LV.{state.level}</Text>
           </View>
         </View>
 
-        {/* Compact Tappable Quest Buttons */}
-        <View style={styles.questList}>
-          {dailyQuests.map((quest) => {
+        {/* Subtle Daily Goal Bar */}
+        <View style={styles.dailyBarTrack}>
+          <View
+            style={[
+              styles.dailyBarFill,
+              {
+                width: `${dailyPct}%`,
+                backgroundColor: doneCount >= DAILY_CLEAR_TARGET ? COLORS.emerald : COLORS.accent,
+              },
+            ]}
+          />
+        </View>
+
+        {/* Grouped iOS Inset Quest List */}
+        <View style={styles.groupCard}>
+          {dailyQuests.map((quest, idx) => {
             const meta = TRACK_META[quest.track];
             const done = state.dailyDone[quest.track];
             const isTiming = activeTimer?.track === quest.track;
@@ -93,33 +110,41 @@ export function QuestsScreen({
                 key={quest.track}
                 onPress={() => setSelectedTrack(quest.track)}
                 style={({ pressed }) => [
-                  styles.questBtn,
-                  done && styles.questBtnDone,
-                  isTiming && { borderColor: COLORS.cyan },
-                  pressed && { opacity: 0.8 },
+                  styles.questRow,
+                  idx > 0 && styles.rowBorder,
+                  pressed && styles.rowPressed,
                 ]}
               >
-                <View style={[styles.iconBox, { backgroundColor: `${meta.accent}1A`, borderColor: `${meta.accent}55` }]}>
+                <View
+                  style={[
+                    styles.iconSquircle,
+                    done
+                      ? { backgroundColor: COLORS.emeraldSoft }
+                      : isTiming
+                        ? { backgroundColor: COLORS.accentSoft }
+                        : { backgroundColor: COLORS.surfaceRaised },
+                  ]}
+                >
                   <Ionicons
                     name={done ? 'checkmark' : meta.icon}
-                    size={20}
-                    color={done ? COLORS.emerald : meta.accent}
+                    size={19}
+                    color={done ? COLORS.emerald : isTiming ? COLORS.accent : COLORS.text}
                   />
                 </View>
 
                 <View style={styles.questMid}>
-                  <View style={styles.nameRow}>
+                  <View style={styles.titleLine}>
                     <Text style={[styles.questName, done && styles.doneName]}>{meta.name}</Text>
-                    {quest.optional && <Text style={styles.optTag}>Tùy chọn</Text>}
+                    {quest.optional && <Text style={styles.optPill}>Tùy chọn</Text>}
                   </View>
-                  <Text style={styles.questMini} numberOfLines={1}>
+                  <Text style={[styles.questSub, isTiming && { color: COLORS.accent }]} numberOfLines={1}>
                     {isTiming ? `Đang bấm giờ • ${formatDuration(elapsed)}` : quest.title}
                   </Text>
                 </View>
 
-                <View style={styles.questRight}>
-                  <Text style={[styles.xpBadge, done && { color: COLORS.emerald }]}>
-                    {done ? 'XONG' : `+${quest.xp} XP`}
+                <View style={styles.rightCol}>
+                  <Text style={[styles.xpText, done && { color: COLORS.emerald }]}>
+                    {done ? 'Xong' : `+${quest.xp}`}
                   </Text>
                   <Ionicons name="chevron-forward" size={16} color={COLORS.textDim} />
                 </View>
@@ -128,74 +153,68 @@ export function QuestsScreen({
           })}
         </View>
 
-        {/* Collapsible Boss Quest Button */}
-        <Pressable
-          onPress={() => setBossOpen((v) => !v)}
-          style={({ pressed }) => [styles.bossToggle, pressed && { opacity: 0.85 }]}
-        >
-          <View style={styles.bossToggleLeft}>
-            <Ionicons name="flame" size={20} color={COLORS.crimson} />
-            <View>
-              <Text style={styles.bossToggleTitle}>BOSS: OTA 2 TẦNG (Hạn 17/12)</Text>
-              <Text style={styles.bossToggleSub}>
-                {bossDoneCount}/{BOSS_STAGES.length} chặng • +150 XP/chặng
+        {/* Urgent Boss Section */}
+        <Text style={styles.sectionTitle}>Boss KPI • Hạn 17/12</Text>
+        <View style={styles.bossWrap}>
+          <Pressable
+            onPress={() => setBossOpen((v) => !v)}
+            style={({ pressed }) => [styles.bossHeader, pressed && styles.rowPressed]}
+          >
+            <View style={styles.bossIcon}>
+              <Ionicons name="flame" size={19} color={COLORS.crimson} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.bossTitle}>OTA 2 Tầng (GPDK045)</Text>
+              <Text style={styles.bossSub}>
+                {bossDoneCount}/{BOSS_STAGES.length} chặng • +150 XP mỗi chặng
               </Text>
             </View>
-          </View>
-          <Ionicons
-            name={bossOpen ? 'chevron-up' : 'chevron-down'}
-            size={20}
-            color="#FCA5A5"
-          />
-        </Pressable>
+            <Ionicons
+              name={bossOpen ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={COLORS.textMuted}
+            />
+          </Pressable>
 
-        {bossOpen && (
-          <View style={styles.bossList}>
-            {BOSS_STAGES.map((stage, idx) => {
-              const done = state.bossStagesDone[idx];
-              return (
-                <Pressable
-                  key={stage.id}
-                  onPress={() => setSelectedBossIdx(idx)}
-                  style={({ pressed }) => [
-                    styles.stageRow,
-                    done && { opacity: 0.65 },
-                    pressed && { opacity: 0.75 },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.stageCheck,
-                      done && { backgroundColor: COLORS.emerald, borderColor: COLORS.emerald },
+          {bossOpen && (
+            <View style={styles.bossList}>
+              {BOSS_STAGES.map((stage, idx) => {
+                const done = state.bossStagesDone[idx];
+                return (
+                  <Pressable
+                    key={stage.id}
+                    onPress={() => setSelectedBossIdx(idx)}
+                    style={({ pressed }) => [
+                      styles.stageRow,
+                      pressed && styles.rowPressed,
                     ]}
                   >
-                    {done ? (
-                      <Ionicons name="checkmark" size={14} color="#04120C" />
-                    ) : (
-                      <Text style={styles.stageIdx}>{idx + 1}</Text>
-                    )}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.stageDay}>{stage.dayLabel}</Text>
-                    <Text style={[styles.stageTitle, done && styles.doneName]} numberOfLines={1}>
-                      {stage.title}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={16} color={COLORS.textDim} style={{ alignSelf: 'center' }} />
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+                    <View
+                      style={[
+                        styles.stageBadge,
+                        done && { backgroundColor: COLORS.emeraldSoft, borderColor: COLORS.emerald },
+                      ]}
+                    >
+                      {done ? (
+                        <Ionicons name="checkmark" size={14} color={COLORS.emerald} />
+                      ) : (
+                        <Text style={styles.stageNum}>{idx + 1}</Text>
+                      )}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.stageDay}>{stage.dayLabel}</Text>
+                      <Text style={[styles.stageTitle, done && styles.doneName]} numberOfLines={1}>
+                        {stage.title}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={COLORS.textDim} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </View>
       </ScrollView>
-
-      <BossStageModal
-        stage={selectedBossIdx !== null ? BOSS_STAGES[selectedBossIdx] : null}
-        done={selectedBossIdx !== null ? state.bossStagesDone[selectedBossIdx] : false}
-        pcServerUrl={state.pcServerUrl}
-        onComplete={onCompleteBoss}
-        onClose={() => setSelectedBossIdx(null)}
-      />
 
       <QuestDetailModal
         quest={selectedQuest}
@@ -213,73 +232,94 @@ export function QuestsScreen({
         onComplete={onCompleteDaily}
         onClose={() => setSelectedTrack(null)}
       />
+
+      <BossStageModal
+        stage={selectedBossIdx !== null ? BOSS_STAGES[selectedBossIdx] : null}
+        done={selectedBossIdx !== null ? state.bossStagesDone[selectedBossIdx] : false}
+        pcServerUrl={state.pcServerUrl}
+        onComplete={onCompleteBoss}
+        onClose={() => setSelectedBossIdx(null)}
+      />
     </SystemBackdrop>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 36 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 36 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 18,
+    alignItems: 'flex-end',
+    marginBottom: 14,
   },
-  title: {
-    color: COLORS.text,
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  subtitle: {
+  dateCaption: {
     color: COLORS.textMuted,
-    fontSize: 13,
-    marginTop: 4,
+    fontSize: 12,
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  screenTitle: {
+    color: COLORS.text,
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.5,
   },
   lvPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: 'rgba(0, 229, 255, 0.08)',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 99,
+    backgroundColor: COLORS.accentSoft,
   },
   lvText: {
-    color: COLORS.cyan,
+    color: COLORS.blue,
     fontFamily: MONO_FONT,
     fontSize: 12,
     fontWeight: '800',
   },
-  questList: {
-    gap: 10,
+  dailyBarTrack: {
+    height: 5,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    overflow: 'hidden',
+    marginBottom: 18,
   },
-  questBtn: {
+  dailyBarFill: {
+    height: '100%',
+    borderRadius: 99,
+  },
+  groupCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    overflow: 'hidden',
+  },
+  questRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     minHeight: 68,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 16,
-    backgroundColor: 'rgba(11, 19, 37, 0.85)',
-    borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.22)',
   },
-  questBtnDone: {
-    borderColor: 'rgba(52, 211, 153, 0.4)',
-    backgroundColor: 'rgba(11, 24, 30, 0.75)',
+  rowBorder: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.hairline,
   },
-  iconBox: {
-    width: 42,
-    height: 42,
+  rowPressed: {
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+  },
+  iconSquircle: {
+    width: 40,
+    height: 40,
     borderRadius: 12,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   questMid: {
     flex: 1,
   },
-  nameRow: {
+  titleLine: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -290,108 +330,111 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   doneName: {
-    color: COLORS.emerald,
+    color: COLORS.textDim,
     textDecorationLine: 'line-through',
   },
-  optTag: {
-    color: '#D8B4FE',
+  optPill: {
+    color: COLORS.textMuted,
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '600',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 99,
-    backgroundColor: 'rgba(192, 132, 252, 0.16)',
+    borderRadius: 6,
+    backgroundColor: COLORS.surfaceRaised,
   },
-  questMini: {
+  questSub: {
     color: COLORS.textMuted,
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 2,
   },
-  questRight: {
+  rightCol: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  xpBadge: {
-    color: COLORS.cyan,
+  xpText: {
+    color: COLORS.blue,
     fontFamily: MONO_FONT,
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '700',
   },
-  bossToggle: {
-    marginTop: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+  sectionTitle: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 24,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
+  bossWrap: {
+    backgroundColor: COLORS.crimsonSurface,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.45)',
+    borderColor: COLORS.crimsonBorder,
+    overflow: 'hidden',
   },
-  bossToggleLeft: {
+  bossHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
+    padding: 16,
   },
-  bossToggleTitle: {
+  bossIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: COLORS.crimsonSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bossTitle: {
     color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '700',
   },
-  bossToggleSub: {
-    color: '#FCA5A5',
+  bossSub: {
+    color: '#F29BA2',
     fontSize: 12,
     marginTop: 2,
   },
   bossList: {
-    marginTop: 10,
-    borderRadius: 16,
-    backgroundColor: 'rgba(22, 11, 20, 0.9)',
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.35)',
-    paddingHorizontal: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 77, 90, 0.16)',
   },
   stageRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(239, 68, 68, 0.16)',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.05)',
   },
-  stageCheck: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: COLORS.crimson,
+  stageBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.crimsonBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
   },
-  stageIdx: {
-    color: '#FCA5A5',
+  stageNum: {
+    color: '#F29BA2',
     fontFamily: MONO_FONT,
     fontSize: 11,
     fontWeight: '700',
   },
   stageDay: {
-    color: '#FCA5A5',
+    color: COLORS.textDim,
     fontFamily: MONO_FONT,
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   stageTitle: {
     color: COLORS.text,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     marginTop: 2,
-  },
-  stageSpec: {
-    color: COLORS.textMuted,
-    fontSize: 12,
-    marginTop: 2,
-    lineHeight: 17,
   },
 });

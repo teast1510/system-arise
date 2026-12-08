@@ -15,11 +15,16 @@ import { AlarmRingModal } from './src/components/AlarmRingModal.tsx';
 
 type TabKey = 'status' | 'quests' | 'roadmap' | 'log';
 
-const TABS: Array<{ key: TabKey; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
-  { key: 'status', label: 'STATUS', icon: 'shield-outline' },
-  { key: 'quests', label: 'QUESTS', icon: 'checkbox-outline' },
-  { key: 'roadmap', label: 'LV 1-100', icon: 'trending-up-outline' },
-  { key: 'log', label: 'LOG', icon: 'terminal-outline' },
+const TABS: Array<{
+  key: TabKey;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  activeIcon: keyof typeof Ionicons.glyphMap;
+}> = [
+  { key: 'status', label: 'Hồ sơ', icon: 'person-outline', activeIcon: 'person' },
+  { key: 'quests', label: 'Nhiệm vụ', icon: 'checkmark-circle-outline', activeIcon: 'checkmark-circle' },
+  { key: 'roadmap', label: 'Lộ trình', icon: 'map-outline', activeIcon: 'map' },
+  { key: 'log', label: 'Nhật ký', icon: 'time-outline', activeIcon: 'time' },
 ];
 
 function MainApp() {
@@ -130,7 +135,11 @@ function MainApp() {
             const active = tab === item.key;
             return (
               <Pressable key={item.key} onPress={() => setTab(item.key)} style={styles.tabBtn}>
-                <Ionicons name={item.icon} size={20} color={active ? COLORS.cyan : COLORS.textDim} />
+                <Ionicons
+                  name={active ? item.activeIcon : item.icon}
+                  size={22}
+                  color={active ? COLORS.accent : COLORS.textDim}
+                />
                 <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{item.label}</Text>
               </Pressable>
             );
@@ -165,7 +174,7 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#040712',
+    backgroundColor: COLORS.bg,
   },
   center: {
     justifyContent: 'center',
@@ -175,28 +184,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tabBarWrap: {
-    backgroundColor: 'rgba(9, 16, 34, 0.96)',
+    backgroundColor: '#0C0F18',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(56, 189, 248, 0.22)',
+    borderTopColor: COLORS.hairline,
   },
   tabBar: {
     flexDirection: 'row',
-    height: 58,
+    height: 60,
   },
   tabBtn: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
   },
   tabLabel: {
     color: COLORS.textDim,
-    fontFamily: MONO_FONT,
     fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.8,
+    fontWeight: '600',
   },
   tabLabelActive: {
-    color: COLORS.cyan,
+    color: COLORS.accent,
+    fontWeight: '700',
   },
 });

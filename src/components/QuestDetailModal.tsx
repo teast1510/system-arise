@@ -354,10 +354,10 @@ export function QuestDetailModal({
                   style={({ pressed }) => [styles.primaryCta, pressed && { opacity: 0.85 }]}
                 >
                   {capturing ? (
-                    <ActivityIndicator color="#04101C" />
+                    <ActivityIndicator color="#FFFFFF" />
                   ) : (
                     <>
-                      <Ionicons name="camera" size={18} color="#04101C" />
+                      <Ionicons name="camera" size={18} color="#FFFFFF" />
                       <Text style={styles.primaryCtaText}>
                         Chụp ảnh xác nhận & Hoàn thành (+{quest.xp} XP)
                       </Text>
@@ -388,12 +388,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#0A1326',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
     borderTopWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.35)',
-    maxHeight: '86%',
+    borderColor: COLORS.hairlineStrong,
+    maxHeight: '88%',
     paddingTop: 10,
   },
   handle: {
@@ -450,11 +450,11 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   block: {
-    backgroundColor: 'rgba(16, 27, 51, 0.85)',
-    borderRadius: 14,
+    backgroundColor: COLORS.surfaceRaised,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.2)',
-    padding: 14,
+    borderColor: COLORS.hairline,
+    padding: 15,
     marginBottom: 12,
   },
   blockTop: {
@@ -610,14 +610,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: COLORS.cyan,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: COLORS.accent,
   },
   primaryCtaText: {
-    color: '#04101C',
-    fontSize: 14,
-    fontWeight: '800',
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
   secondaryCta: {
     height: 44,

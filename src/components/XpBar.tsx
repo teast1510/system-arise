@@ -15,17 +15,17 @@ export function XpBar({ currentXp, neededXp, level }: XpBarProps) {
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <Text style={styles.label}>EXP</Text>
+        <Text style={styles.label}>Kinh nghiệm</Text>
         <Text style={styles.numbers}>
-          {level >= 100 ? 'MAX LEVEL' : `${currentXp} / ${neededXp} XP (${Math.round(pct)}%)`}
+          {level >= 100 ? 'MAX LEVEL' : `${currentXp} / ${neededXp} XP`}
         </Text>
       </View>
       <View style={styles.track}>
         <LinearGradient
-          colors={[COLORS.blue, COLORS.cyan]}
+          colors={['#3B7BFF', '#7AA7FF']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
-          style={[styles.fill, { width: `${pct}%` }]}
+          style={[styles.fill, { width: `${Math.max(pct, pct > 0 ? 4 : 0)}%` }]}
         />
       </View>
     </View>
@@ -34,32 +34,29 @@ export function XpBar({ currentXp, neededXp, level }: XpBarProps) {
 
 const styles = StyleSheet.create({
   wrap: {
-    marginTop: 12,
+    marginTop: 18,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   label: {
-    color: COLORS.cyan,
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.5,
+    color: COLORS.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
   },
   numbers: {
-    color: COLORS.textMuted,
+    color: COLORS.text,
     fontFamily: MONO_FONT,
-    fontSize: 11,
+    fontSize: 12,
+    fontWeight: '700',
   },
   track: {
-    height: 10,
+    height: 8,
     borderRadius: 99,
-    backgroundColor: '#0A192F',
-    borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.25)',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     overflow: 'hidden',
   },
   fill: {
