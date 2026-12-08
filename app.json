@@ -1,13 +1,19 @@
 {
   "expo": {
-    "name": "solo-leveling-app",
+    "name": "SYSTEM // ARISE",
     "slug": "solo-leveling-app",
+    "scheme": "systemarise",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.systemarise.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"],
+        "NSCameraUsageDescription": "Chụp ảnh xác nhận hoàn thành nhiệm vụ."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -20,6 +26,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-audio"
+    ]
   }
 }
