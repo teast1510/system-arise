@@ -19,7 +19,7 @@ interface RoadmapScreenProps {
 export function RoadmapScreen({ state }: RoadmapScreenProps) {
   const [selectedTrack, setSelectedTrack] = useState<TrackId>('analog');
   const meta = TRACK_META[selectedTrack];
-  const currentTier = getTierForLevel(state.level, state.difficultyOffset[selectedTrack]);
+  const currentTier = getTierForLevel(state.level);
   const milestones = getRoadmapByTrack(selectedTrack);
 
   return (

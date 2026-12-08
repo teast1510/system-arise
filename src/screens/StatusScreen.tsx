@@ -46,7 +46,7 @@ export function StatusScreen({ state, onGoToQuests }: StatusScreenProps) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.eyebrow}>SYSTEM // ARISE</Text>
+            <Text style={styles.eyebrow}>SYSTEM // ARISE • {state.activeDate}</Text>
             <Text style={[styles.rankLine, { color: rank.color }]}>
               {rank.rank}-RANK • {rank.title}
             </Text>

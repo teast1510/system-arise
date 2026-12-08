@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DAILY_CLEAR_TARGET,
-  adjustDifficulty,
   completeBossStage,
   completeDailyQuest,
   createInitialState,
@@ -11,14 +10,18 @@ import {
   updateAlarmSettings,
 } from '../src/state/hunterLogic.ts';
 
-test('completing 3 quests (without needing piano) triggers Daily Clear Bonus and scales XP by difficulty', () => {
+test('completing 3 quests triggers Daily Clear Bonus, tracks study hours, and scales XP strictly by level tier', () => {
   let state = createInitialState('2026-12-08');
-  state = adjustDifficulty(state, 'analog', 2); // harder -> higher XP
   const r1 = completeDailyQuest(state, 'analog', '2026-12-08', { durationSec: 3600, photoUri: 'file:///proof1.jpg', uploadedToPc: true });
   state = r1.state;
-  assert.ok(r1.xpGained > 45, `Harder analog should give > 45 XP, got ${r1.xpGained}`);
+  assert.equal(r1.xpGained, 45);
   assert.equal(state.studySecondsToday, 3600);
   assert.equal(r1.dailyCleared, false);
+
+  // Higher level (Lv 25 -> Tier 2) earns strictly more XP for the same track
+  const higherLvState = { ...createInitialState('2026-12-08'), level: 25 };
+  const rHigh = completeDailyQuest(higherLvState, 'analog', '2026-12-08');
+  assert.ok(rHigh.xpGained > r1.xpGained, `Lv 25 XP (${rHigh.xpGained}) must exceed Lv 1 XP (${r1.xpGained})`);
 
   state = completeDailyQuest(state, 'school', '2026-12-08', { durationSec: 5400 }).state;
   assert.equal(state.studySecondsToday, 9000);

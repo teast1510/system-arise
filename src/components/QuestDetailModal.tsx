@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  DIFFICULTY_LABELS,
   TRACK_META,
   type DailyQuestSpec,
   type TrackId,
@@ -33,7 +32,6 @@ import { COLORS, MONO_FONT } from '../theme/systemTheme.ts';
 interface QuestDetailModalProps {
   quest: DailyQuestSpec | null;
   done: boolean;
-  offset: number;
   alarm: AlarmSettings;
   pcServerUrl: string;
   activeTimer: ActiveTimer | null;
@@ -41,7 +39,6 @@ interface QuestDetailModalProps {
   onStartTimer: (track: TrackId) => void;
   onPauseTimer: () => void;
   onClearTimer: () => void;
-  onAdjustDifficulty: (track: TrackId, delta: -1 | 1) => void;
   onSaveAlarm: (patch: Partial<AlarmSettings>) => Promise<{ ok: boolean; reason?: string }>;
   onTestAlarmNow: () => void;
   onTestAlarmIn5s: () => void;
@@ -61,7 +58,6 @@ function stepTime(hour: number, minute: number, deltaMin: number): { hour: numbe
 export function QuestDetailModal({
   quest,
   done,
-  offset,
   alarm,
   pcServerUrl,
   activeTimer,
@@ -69,7 +65,6 @@ export function QuestDetailModal({
   onStartTimer,
   onPauseTimer,
   onClearTimer,
-  onAdjustDifficulty,
   onSaveAlarm,
   onTestAlarmNow,
   onTestAlarmIn5s,
@@ -150,32 +145,16 @@ export function QuestDetailModal({
 
             <Text style={styles.targetText}>{quest.target}</Text>
 
-            {/* Difficulty & Dynamic XP */}
+            {/* Level-Locked Tier & XP */}
             <View style={styles.block}>
               <View style={styles.blockTop}>
-                <Text style={styles.blockTitle}>Độ khó & EXP thưởng</Text>
+                <Text style={styles.blockTitle}>Độ khó khóa theo Level</Text>
                 <Text style={styles.xpBig}>+{quest.xp} XP</Text>
               </View>
-              <View style={styles.diffRow}>
-                <Pressable
-                  onPress={() => onAdjustDifficulty(quest.track, -1)}
-                  disabled={offset <= -2 || done}
-                  style={[styles.stepBtn, (offset <= -2 || done) && styles.disabled]}
-                >
-                  <Ionicons name="remove" size={18} color={COLORS.text} />
-                </Pressable>
-                <View style={styles.diffCenter}>
-                  <Text style={styles.diffValue}>{DIFFICULTY_LABELS[offset] ?? 'Chuẩn'}</Text>
-                  <Text style={styles.diffSub}>Bậc {quest.tier + 1}/10</Text>
-                </View>
-                <Pressable
-                  onPress={() => onAdjustDifficulty(quest.track, 1)}
-                  disabled={offset >= 2 || done}
-                  style={[styles.stepBtn, (offset >= 2 || done) && styles.disabled]}
-                >
-                  <Ionicons name="add" size={18} color={COLORS.text} />
-                </Pressable>
-              </View>
+              <Text style={styles.diffValue}>{quest.tierLabel}</Text>
+              {quest.nextUnlockHint && (
+                <Text style={styles.diffSub}>Mở khóa tiếp theo • {quest.nextUnlockHint}</Text>
+              )}
             </View>
 
             {/* Alarm controls for Sleep quest */}

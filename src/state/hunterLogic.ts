@@ -2,7 +2,8 @@ import {
   BOSS_STAGES,
   TRACK_META,
   TRACK_ORDER,
-  calculateQuestXp,
+  calculateTierXp,
+  getTierForLevel,
   xpForNextLevel,
 } from '../data/progression.ts';
 import type { StatKey, TrackId } from '../data/progression.ts';
@@ -223,8 +224,7 @@ export function completeDailyQuest(
   }
 
   const meta = TRACK_META[track];
-  const offset = synced.difficultyOffset[track] ?? 0;
-  const questXp = calculateQuestXp(meta.baseXp, offset);
+  const questXp = calculateTierXp(meta.baseXp, getTierForLevel(synced.level));
   const nextDailyDone = { ...synced.dailyDone, [track]: true };
   const doneCount = TRACK_ORDER.filter((t) => nextDailyDone[t]).length;
   const dailyCleared = doneCount >= DAILY_CLEAR_TARGET && !synced.dailyBonusClaimed;

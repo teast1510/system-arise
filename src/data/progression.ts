@@ -30,12 +30,14 @@ export interface DailyQuestSpec {
   track: TrackId;
   stat: StatKey;
   tier: number;
+  tierLabel: string;
   title: string;
   target: string;
   xp: number;
   baseXp: number;
   studyHours: number;
   optional: boolean;
+  nextUnlockHint: string | null;
 }
 
 export interface BossStageSpec {
@@ -123,25 +125,22 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
 };
 
-export const DIFFICULTY_LABELS: Record<number, string> = {
-  [-2]: 'Rất dễ',
-  [-1]: 'Dễ hơn',
-  [0]: 'Chuẩn',
-  [1]: 'Khó hơn',
-  [2]: 'Cực khó',
-};
+export const TIER_LABELS: string[] = [
+  'Bậc 1 • Rất dễ',
+  'Bậc 2 • Dễ',
+  'Bậc 3 • Cơ bản',
+  'Bậc 4 • Trung bình',
+  'Bậc 5 • Khá',
+  'Bậc 6 • Nâng cao',
+  'Bậc 7 • Khó',
+  'Bậc 8 • Rất khó',
+  'Bậc 9 • Cực khó',
+  'Bậc 10 • Shadow Monarch',
+];
 
-const DIFFICULTY_MULTIPLIER: Record<number, number> = {
-  [-2]: 0.55,
-  [-1]: 0.75,
-  [0]: 1.0,
-  [1]: 1.35,
-  [2]: 1.75,
-};
-
-export function calculateQuestXp(baseXp: number, offset = 0): number {
-  const clamped = Math.max(-2, Math.min(2, Math.round(offset)));
-  return Math.round(baseXp * (DIFFICULTY_MULTIPLIER[clamped] ?? 1.0));
+export function calculateTierXp(baseXp: number, tier: number): number {
+  const clamped = Math.max(0, Math.min(9, Math.floor(tier)));
+  return Math.round(baseXp * (1 + clamped * 0.18));
 }
 
 export const BOSS_DEADLINE = '2026-12-17';
@@ -496,30 +495,29 @@ export function getHunterRank(level: number): HunterRankInfo {
   return { rank: 'E', title: 'Thợ Săn Hạng E', color: '#94A3B8' };
 }
 
-export function getTierForLevel(level: number, offset = 0): number {
-  const baseTier = Math.floor((Math.max(1, Math.min(100, level)) - 1) / 10);
-  return Math.max(0, Math.min(9, baseTier + offset));
+export function getTierForLevel(level: number): number {
+  return Math.max(0, Math.min(9, Math.floor((Math.max(1, Math.min(100, level)) - 1) / 10)));
 }
 
-export function getDailyQuestsForLevel(
-  level: number,
-  offsets: Partial<Record<TrackId, number>> = {}
-): DailyQuestSpec[] {
+export function getDailyQuestsForLevel(level: number): DailyQuestSpec[] {
+  const tier = getTierForLevel(level);
+  const nextLv = (tier + 1) * 10 + 1;
   return TRACK_ORDER.map((track) => {
-    const offset = offsets[track] ?? 0;
-    const tier = getTierForLevel(level, offset);
     const meta = TRACK_META[track];
     const spec = TRACK_TIERS[track][tier];
+    const nextSpec = tier < 9 ? TRACK_TIERS[track][tier + 1] : null;
     return {
       track,
       stat: meta.stat,
       tier,
+      tierLabel: TIER_LABELS[tier],
       title: spec.title,
       target: spec.target,
       baseXp: meta.baseXp,
-      xp: calculateQuestXp(meta.baseXp, offset),
+      xp: calculateTierXp(meta.baseXp, tier),
       studyHours: meta.studyHours,
       optional: meta.optional,
+      nextUnlockHint: nextSpec ? `Lv.${nextLv}: ${nextSpec.title}` : null,
     };
   });
 }

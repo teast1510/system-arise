@@ -29,7 +29,6 @@ interface QuestsScreenProps {
   onClearTimer: () => void;
   onCompleteDaily: (track: TrackId, proof?: CompletionProof) => void;
   onCompleteBoss: (stageIndex: number, proof?: CompletionProof) => void;
-  onAdjustDifficulty: (track: TrackId, delta: -1 | 1) => void;
   onSaveAlarm: (patch: Partial<AlarmSettings>) => Promise<{ ok: boolean; reason?: string }>;
   onTestAlarmNow: () => void;
   onTestAlarmIn5s: () => void;
@@ -44,7 +43,6 @@ export function QuestsScreen({
   onClearTimer,
   onCompleteDaily,
   onCompleteBoss,
-  onAdjustDifficulty,
   onSaveAlarm,
   onTestAlarmNow,
   onTestAlarmIn5s,
@@ -62,7 +60,7 @@ export function QuestsScreen({
 
   void tick;
 
-  const dailyQuests = getDailyQuestsForLevel(state.level, state.difficultyOffset);
+  const dailyQuests = getDailyQuestsForLevel(state.level);
   const selectedQuest = dailyQuests.find((q) => q.track === selectedTrack) ?? null;
   const doneCount = dailyQuests.filter((q) => state.dailyDone[q.track]).length;
   const bossDoneCount = state.bossStagesDone.filter(Boolean).length;
@@ -202,7 +200,6 @@ export function QuestsScreen({
       <QuestDetailModal
         quest={selectedQuest}
         done={selectedQuest ? state.dailyDone[selectedQuest.track] : false}
-        offset={selectedQuest ? state.difficultyOffset[selectedQuest.track] : 0}
         alarm={state.alarm}
         pcServerUrl={state.pcServerUrl}
         activeTimer={activeTimer}
@@ -210,7 +207,6 @@ export function QuestsScreen({
         onStartTimer={onStartTimer}
         onPauseTimer={onPauseTimer}
         onClearTimer={onClearTimer}
-        onAdjustDifficulty={onAdjustDifficulty}
         onSaveAlarm={onSaveAlarm}
         onTestAlarmNow={onTestAlarmNow}
         onTestAlarmIn5s={onTestAlarmIn5s}

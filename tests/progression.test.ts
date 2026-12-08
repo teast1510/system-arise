@@ -4,7 +4,7 @@ import {
   BOSS_DEADLINE,
   BOSS_STAGES,
   TRACK_META,
-  calculateQuestXp,
+  calculateTierXp,
   getDailyQuestsForLevel,
   getHunterRank,
   getRoadmapByTrack,
@@ -23,12 +23,13 @@ test('xpForNextLevel starts at 100 and increases monotonically from Lv 1 to 100'
   }
 });
 
-test('calculateQuestXp scales strictly upward with difficulty offset -2..+2', () => {
-  const xpValues = [-2, -1, 0, 1, 2].map((offset) => calculateQuestXp(40, offset));
-  for (let i = 1; i < xpValues.length; i++) {
-    assert.ok(xpValues[i] > xpValues[i - 1], `Expected ${xpValues[i]} > ${xpValues[i - 1]}`);
+test('calculateTierXp increases strictly across tiers 0..9 (Lv 1..100)', () => {
+  let prev = calculateTierXp(30, 0);
+  for (let tier = 1; tier <= 9; tier++) {
+    const cur = calculateTierXp(30, tier);
+    assert.ok(cur > prev, `Tier ${tier} XP (${cur}) must exceed tier ${tier - 1} (${prev})`);
+    prev = cur;
   }
-  assert.equal(calculateQuestXp(40, 0), 40);
 });
 
 test('getHunterRank maps Lv 1 to E-Rank and Lv 100 to SHADOW MONARCH', () => {
@@ -36,20 +37,24 @@ test('getHunterRank maps Lv 1 to E-Rank and Lv 100 to SHADOW MONARCH', () => {
   assert.equal(getHunterRank(100).rank, 'SHADOW MONARCH');
 });
 
-test('getTierForLevel clamps safely across Lv 1..100 with offsets -2..+2', () => {
-  assert.equal(getTierForLevel(1, -2), 0);
-  assert.equal(getTierForLevel(100, +2), 9);
+test('getTierForLevel maps Lv 1-10 -> 0, Lv 11-20 -> 1, ..., Lv 91-100 -> 9 strictly', () => {
+  assert.equal(getTierForLevel(1), 0);
+  assert.equal(getTierForLevel(10), 0);
+  assert.equal(getTierForLevel(11), 1);
+  assert.equal(getTierForLevel(50), 4);
+  assert.equal(getTierForLevel(100), 9);
 });
 
-test('every level 1..100 produces 6 valid quests (including school, sleep alarm, optional piano) with difficulty-scaled XP', () => {
-  for (let lv = 1; lv <= 100; lv += 9) {
-    const easy = getDailyQuestsForLevel(lv, { analog: -2, school: -2, running: -2, calisthenics: -2, sleep: -2, piano: -2 });
-    const hard = getDailyQuestsForLevel(lv, { analog: 2, school: 2, running: 2, calisthenics: 2, sleep: 2, piano: 2 });
-    assert.equal(easy.length, 6);
-    assert.equal(hard.length, 6);
-    for (let i = 0; i < 6; i++) {
-      assert.ok(hard[i].xp > easy[i].xp, `Hard XP must exceed Easy XP for ${hard[i].track}`);
-    }
+test('higher levels unlock both harder activities and higher XP automatically', () => {
+  const lv1 = getDailyQuestsForLevel(1);
+  const lv15 = getDailyQuestsForLevel(15);
+  const lv95 = getDailyQuestsForLevel(95);
+  assert.equal(lv1.length, 6);
+  for (let i = 0; i < 6; i++) {
+    assert.notEqual(lv1[i].target, lv15[i].target);
+    assert.notEqual(lv15[i].target, lv95[i].target);
+    assert.ok(lv15[i].xp > lv1[i].xp);
+    assert.ok(lv95[i].xp > lv15[i].xp);
   }
 });
 

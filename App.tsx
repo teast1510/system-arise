@@ -106,7 +106,6 @@ function MainApp() {
             onClearTimer={clearTimer}
             onCompleteDaily={completeDaily}
             onCompleteBoss={completeBoss}
-            onAdjustDifficulty={changeDifficulty}
             onSaveAlarm={saveAlarm}
             onTestAlarmNow={() => setAlarmRinging(true)}
             onTestAlarmIn5s={() => {

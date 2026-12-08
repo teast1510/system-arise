@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import type { TrackId } from '../data/progression.ts';
@@ -9,6 +10,7 @@ import {
   createInitialState,
   getTodayKey,
   parseSavedState,
+  syncDate,
   updateAlarmSettings,
 } from './hunterLogic.ts';
 import type { AlarmSettings, CompletionProof, HunterState } from './hunterLogic.ts';
@@ -47,6 +49,28 @@ export function useHunterStore() {
   const persist = useCallback((next: HunterState) => {
     setState(next);
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+  }, []);
+
+  // Auto-sync date across midnight when app returns to foreground or stays open
+  useEffect(() => {
+    const checkRollover = () => {
+      const today = getTodayKey();
+      setState((prev) => {
+        if (prev.activeDate === today) return prev;
+        const next = syncDate(prev, today);
+        AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+        return next;
+      });
+    };
+
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') checkRollover();
+    });
+    const timer = setInterval(checkRollover, 30_000);
+    return () => {
+      sub.remove();
+      clearInterval(timer);
+    };
   }, []);
 
   const startTimer = useCallback((track: TrackId) => {
